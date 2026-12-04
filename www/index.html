@@ -1,0 +1,80 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Chaman Study</title>
+<style>
+:root{--bg:#0e0e0e;--s:#171717;--l:#2a2a2a;--t:#ece6d8;--m:#8c877c;--a:#c9a86a}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--t);font:16px/1.5 Georgia,'Times New Roman',serif;padding-top:env(safe-area-inset-top)}
+#v{padding:20px 18px 110px}
+h1{font-size:26px;font-weight:400;letter-spacing:.5px}
+h2{font-size:18px;font-weight:400;margin:22px 0 4px}
+.m{color:var(--m);font-size:13px}
+.c{background:var(--s);border:1px solid var(--l);border-radius:14px;padding:14px 16px;margin:12px 0}
+.r{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.bar{height:4px;background:var(--l);border-radius:4px;margin:10px 0 6px}.bar i{display:block;height:100%;background:var(--a);border-radius:4px}
+input,select{width:100%;background:var(--bg);color:var(--t);border:1px solid var(--l);border-radius:10px;padding:10px;font:inherit;margin:4px 0 8px}
+input[type=checkbox]{width:auto;margin:0 6px 0 0}
+label{display:inline-block;margin:0 14px 6px 0}
+button{background:var(--a);color:#0e0e0e;border:0;border-radius:10px;padding:11px 16px;font:inherit;margin:8px 8px 0 0}
+button.g{background:none;color:var(--a);border:1px solid var(--l)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--s);border-top:1px solid var(--l);padding:8px 0 calc(8px + env(safe-area-inset-bottom))}
+nav a{flex:1;padding-left:22px;color:var(--m);font-size:11px}
+nav a.on{color:var(--a)}
+nav svg{display:block;width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.6}
+</style></head><body><div id="v"></div><nav id="n"></nav>
+<script>
+const VERSION='0.1.0';
+const K='sp_state',iso=d=>{const z=new Date(d.getTime()-d.getTimezoneOffset()*6e4);return z.toISOString().slice(0,10)};
+const def={exam:'',rev:5,off:[5],offDates:'',repo:'',log:{},
+books:[{id:'1',name:'Qudoori',marks:100,mpp:8,parts:[[267,391]]},{id:'2',name:'Duroos ul Balagha',marks:100,mpp:8,parts:[]},{id:'3',name:'Mueen ul Aroodh',marks:50,mpp:8,parts:[]},{id:'4',name:'Misbah ul Insha',marks:50,mpp:8,parts:[[69,118]]},{id:'5',name:'Qutbi',marks:100,mpp:8,parts:[[90,150]]},{id:'6',name:'Mukhtasar Tareekh-e-Hind',marks:100,mpp:5,parts:[[1,74],[142,186]]}],
+slots:[{name:'Fajr ke baad',start:'05:30',end:'06:30',book:''},{name:'Subah',start:'10:00',end:'13:00',book:''},{name:'Maghrib ke baad',start:'17:45',end:'20:10',book:''},{name:'Isha ke baad',start:'21:30',end:'23:30',book:''}]};
+let S=Object.assign({},def,JSON.parse(localStorage.getItem(K)||'{}'));
+const save=()=>{localStorage.setItem(K,JSON.stringify(S));sched()};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const today=()=>iso(new Date());
+const cd=()=>{const d=new Date();if(d.getHours()<5)d.setDate(d.getDate()-1);return iso(d)};
+const total=b=>b.parts.reduce((a,p)=>a+p[1]-p[0]+1,0);
+const done=b=>Object.values(S.log).reduce((a,d)=>a+(d[b.id]||0),0);
+const isOff=i=>S.off.includes(new Date(i+'T00:00').getDay())||S.offDates.includes(i);
+function daysLeft(from){if(!S.exam)return 0;const e=new Date(S.exam+'T00:00');e.setDate(e.getDate()-S.rev);const d=new Date(from+'T00:00');let n=0;for(;d<=e;d.setDate(d.getDate()+1))if(!isOff(iso(d)))n++;return n}
+function target(b,date){const rem=total(b)-done(b)+((S.log[date]||{})[b.id]||0);if(rem<=0||isOff(date))return 0;const n=daysLeft(date);return n<=0?rem:Math.min(rem,Math.ceil(rem/n)+1)}
+const mins=(b,t)=>Math.round(t*b.mpp*.9);
+let tab='today',ed=null,note='';
+const go=t=>{tab=t;ed=null;note='';draw()};
+const ic={today:'<path d="M4 5h16v14H4zM4 10h16"/>',chk:'<path d="M5 12l5 5 9-10"/>',books:'<path d="M5 4h6v16H5zM13 4h6v16h-6z"/>',set:'<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'};
+const nm={today:'Aaj',chk:'Check-in',books:'Kitabein',set:'Settings'};
+function bookRow(b){const T=total(b),D=done(b);return `<div class="c" onclick="ed='${b.id}';draw()"><div class="r"><b>${esc(b.name)}</b><span class="m">${b.marks} number</span></div><div class="bar"><i style="width:${T?Math.min(100,D/T*100):0}%"></i></div>${T?`<div class="r m"><span>Total ${T}</span><span>Padha ${D}</span><span>Baaki ${Math.max(0,T-D)}</span></div>`:'<div class="m">Pages set karo</div>'}</div>`}
+function vToday(){const d=today();let h=`<h1>Aaj</h1><div class="m">${new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})}</div>`;
+if(!S.exam)h+=`<div class="c">Pehle Settings me exam ki date daalo.<br><button onclick="go('set')">Settings</button></div>`;
+else h+=`<div class="m">Exam me ${Math.ceil((new Date(S.exam+'T00:00')-new Date())/864e5)} din, padhai ke ${daysLeft(d)} din baaki</div>`;
+if(isOff(d))h+='<div class="c">Aaj chhutti hai.</div>';
+S.books.forEach(b=>{const t=target(b,d);h+=`<div class="c"><div class="r"><b>${esc(b.name)}</b><span>${t} page</span></div><div class="m">${mins(b,t)} min</div></div>`});
+h+='<h2>Waqt</h2>';S.slots.forEach(s=>{const b=S.books.find(x=>x.id==s.book);h+=`<div class="r m"><span>${esc(s.name)} ${s.start}-${s.end}</span><span>${b?esc(b.name):''}</span></div>`});
+return h+`<button onclick="go('chk')">Check-in</button>`}
+function vChk(){const d=cd();let h=`<h1>Check-in</h1><div class="m">${d}</div>`;S.books.forEach(b=>{const v=(S.log[d]||{})[b.id]??target(b,d);h+=`<div class="c"><div class="r"><b>${esc(b.name)}</b><span class="m">target ${target(b,d)}</span></div><input type="number" min="0" id="k${b.id}" value="${v}"></div>`});return h+`<button onclick="saveChk('${d}')">Save</button><div class="m">${note}</div>`}
+function saveChk(d){S.log[d]={};S.books.forEach(b=>S.log[d][b.id]=Math.max(0,parseInt(document.getElementById('k'+b.id).value)||0));save();go('today')}
+function vBooks(){if(ed)return vEd();return '<h1>Kitabein</h1>'+S.books.map(bookRow).join('')+`<button onclick="ed='new';draw()">Kitaab jodo</button>`}
+function vEd(){const b=ed=='new'?{id:'',name:'',marks:100,mpp:8,parts:[]}:S.books.find(x=>x.id==ed);
+return `<h1>${b.name?'Edit':'Nayi kitaab'}</h1><div class="c"><div class="m">Naam</div><input id="en" value="${esc(b.name)}"><div class="m">Number</div><input id="em" type="number" value="${b.marks}"><div class="m">Minute per page</div><input id="ep" type="number" value="${b.mpp}"><div class="m">Pages (1-74, 142-186)</div><input id="er" value="${b.parts.map(p=>p[0]+'-'+p[1]).join(', ')}"></div><button onclick="saveBook()">Save</button><button class="g" onclick="ed=null;draw()">Wapas</button>${b.id?`<button class="g" onclick="delBook()">Hatao</button>`:''}`}
+function saveBook(){const parts=document.getElementById('er').value.split(',').map(x=>x.trim().split('-').map(Number)).filter(p=>p[0]>0).map(p=>[p[0],p[1]||p[0]]).filter(p=>p[1]>=p[0]);
+const o={name:document.getElementById('en').value.trim()||'Kitaab',marks:+document.getElementById('em').value||0,mpp:+document.getElementById('ep').value||5,parts};
+if(ed=='new')S.books.push(Object.assign({id:Date.now()+''},o));else Object.assign(S.books.find(x=>x.id==ed),o);save();ed=null;draw()}
+function delBook(){if(!S.books.find(x=>x.id==ed))return;S.books=S.books.filter(x=>x.id!=ed);save();ed=null;draw()}
+const DN=['Ravi','Som','Mangal','Budh','Guru','Jumma','Shani'];
+function vSet(){let h=`<h1>Settings</h1><div class="c"><div class="m">Exam date</div><input type="date" value="${S.exam}" onchange="S.exam=this.value;save()"><div class="m">Revision ke din (exam se pehle)</div><input type="number" value="${S.rev}" onchange="S.rev=+this.value||0;save()"><div class="m">Chhutti ke din</div>${DN.map((n,i)=>`<label><input type="checkbox" ${S.off.includes(i)?'checked':''} onchange="tg(${i})">${n}</label>`).join('')}<div class="m">Extra chhutti dates (2026-05-01, ...)</div><input value="${esc(S.offDates)}" onchange="S.offDates=this.value;save()"></div><h2>Waqt</h2>`;
+S.slots.forEach((s,i)=>{h+=`<div class="c"><input value="${esc(s.name)}" onchange="sl(${i},'name',this.value)"><div class="r"><input type="time" value="${s.start}" onchange="sl(${i},'start',this.value)"><input type="time" value="${s.end}" onchange="sl(${i},'end',this.value)"></div><select onchange="sl(${i},'book',this.value)"><option value="">Koi kitaab nahi</option>${S.books.map(b=>`<option value="${b.id}" ${s.book==b.id?'selected':''}>${esc(b.name)}</option>`).join('')}</select><button class="g" onclick="S.slots.splice(${i},1);save();draw()">Hatao</button></div>`});
+return h+`<button class="g" onclick="S.slots.push({name:'Naya waqt',start:'09:00',end:'10:00',book:''});save();draw()">Waqt jodo</button><h2>Update</h2><div class="c"><div class="m">GitHub repo (user/repo)</div><input value="${esc(S.repo)}" onchange="S.repo=this.value;save()"><div class="m">Version ${VERSION}</div><button onclick="upd()">Update check</button><div id="un" class="m">${note}</div></div>`}
+const tg=i=>{S.off=S.off.includes(i)?S.off.filter(x=>x!=i):[...S.off,i];save()};
+const sl=(i,k,v)=>{S.slots[i][k]=v;save()};
+const nv=v=>v.split('.').map(Number).reduce((a,x)=>a*1000+x,0);
+async function upd(){const u=document.getElementById('un');if(!S.repo.trim()){u.textContent='Repo daalo';return}u.textContent='Check ho raha hai';
+try{const j=await(await fetch('https://api.github.com/repos/'+S.repo.trim()+'/releases/latest')).json();const v=(j.tag_name||'').replace('v','');if(!v){u.textContent='Release nahi mila';return}
+if(nv(v)>nv(VERSION)){const a=(j.assets||[])[0];u.innerHTML=`Naya version ${v} mila<br><button onclick="window.open('${a?a.browser_download_url:j.html_url}','_system')">Download</button>`}else u.textContent='App latest hai'}catch(e){u.textContent='Internet check karo'}}
+async function sched(){const L=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;if(!L)return;
+try{await L.requestPermissions();const p=(await L.getPending()).notifications;if(p.length)await L.cancel({notifications:p});
+const n=[{id:1,title:'Aaj ka hisaab',body:'Kitna padha? Check-in karo',schedule:{on:{hour:0,minute:0},allowWhileIdle:true}}];
+S.slots.forEach((s,i)=>{const b=S.books.find(x=>x.id==s.book);if(!b||!s.start)return;const[h,m]=s.start.split(':').map(Number);n.push({id:10+i,title:b.name,body:s.name,schedule:{on:{hour:h,minute:m},allowWhileIdle:true}})});
+await L.schedule({notifications:n})}catch(e){}}
+function draw(){document.getElementById('v').innerHTML={today:vToday,chk:vChk,books:vBooks,set:vSet}[tab]();
+document.getElementById('n').innerHTML=Object.keys(nm).map(k=>`<a class="${k==tab?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ic[k]}</svg>${nm[k]}</a>`).join('')}
+draw();sched();
+try{window.Capacitor.Plugins.LocalNotifications.addListener('localNotificationActionPerformed',()=>go('chk'))}catch(e){}
+</script></body></html>
