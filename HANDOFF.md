@@ -6,3 +6,8 @@
 - State in localStorage key sp_state. Notifications: @capacitor/local-notifications (00:00 check-in + slot reminders).
 - v0.1 scope: setup, today plan, check-in, books progress (total/done/left only), settings, update check.
 - Pending: device test of v0.1 (notification + check-in). Design system colours are placeholders (CSS vars in :root).
+
+## v0.2.0
+- Per-book exam date (book.exam overrides global S.exam; no date at all = 0 pages target). Revision days apply before each book's own date.
+- UI: white on black, auto light (black on white) via prefers-color-scheme, smooth transitions. Old gold palette removed (looked AI-generated).
+- Logo: white line open-book on black; PNGs in icons/, copied into android res in CI (adaptive-icon xml removed).
